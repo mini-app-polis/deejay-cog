@@ -1,3 +1,11 @@
+## [2.69.2](https://github.com/mini-app-polis/deejay-cog/compare/v2.69.1...v2.69.2) (2026-12-02)
+
+
+### Bug Fixes
+
+* **deps:** bump miniapppolis-common-utils to 9.14.4 ([76aefb3](https://github.com/mini-app-polis/deejay-cog/commit/76aefb3eb5d67ec2786114aeab2313e4a9970cf0))
+* **deps:** bump the minor-and-patch group with 2 updates ([b9f429f](https://github.com/mini-app-polis/deejay-cog/commit/b9f429f6bca16bbdae8b5315ba300509047eeeb3))
+
 ## [2.69.1](https://github.com/mini-app-polis/deejay-cog/compare/v2.69.0...v2.69.1) (2026-11-23)
 
 
