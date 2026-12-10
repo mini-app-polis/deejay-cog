@@ -1,3 +1,15 @@
+# [2.70.0](https://github.com/mini-app-polis/deejay-cog/compare/v2.69.4...v2.70.0) (2026-12-10)
+
+
+### Bug Fixes
+
+* **deps:** bump miniapppolis-common-utils to 9.17.3 ([0b1a8b5](https://github.com/mini-app-polis/deejay-cog/commit/0b1a8b574177854df076309944876e231aa7e96d))
+
+
+### Features
+
+* **ci:** call the canonical pipeline's pipeline.yml as a thin caller, deploying the four Lambda functions in the production environment ([e47f303](https://github.com/mini-app-polis/deejay-cog/commit/e47f30324a4e99836e6ad9a84991b7d88678ca4a))
+
 ## [2.69.4](https://github.com/mini-app-polis/deejay-cog/compare/v2.69.3...v2.69.4) (2026-12-09)
 
 
