@@ -1,140 +1,60 @@
 name: CI
 
+# The canonical pipeline, from mini-app-polis/.github at its current major
+# (that repository's README, "The canonical pipeline"), with this
+# repository's inputs: python-service, deployed as four AWS Lambda functions
+# from one package and one release (README, "Several Lambda functions"),
+# each behind its own SQS queue. Every stage is a job of this one run, so the
+# run's graph shows every stage of a commit with its result.
+#
+# The functions are production's and there are no development ones, so no
+# function-name-development is given: on dev a commit is tested and built,
+# and deploy and verify skip development and say so.
 on:
   push:
     branches: [main, dev]
   pull_request:
-    branches: [main, dev]
 
 permissions:
   contents: read
 
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  # Delegates to the fleet's shared security workflow: gitleaks over
-  # full history, pip-audit against the resolved dependency set, semgrep,
-  # and a CycloneDX SBOM retained as a build artifact. The steps live in
-  # mini-app-polis/.github so the pinned tool versions and the gating
-  # decisions are in one place; see that repo's README for the inputs.
-  security:
-    uses: mini-app-polis/.github/.github/workflows/security.yml@v3
-    with:
-      language: python
-      package-manager: uv
-
-  # Lock check, lint, format and tests, from the shared workflow so every
-  # cog's `test` stage is the same stage. See mini-app-polis/.github.
-  test:
-    uses: mini-app-polis/.github/.github/workflows/python-test.yml@v3
-    with:
-      # The Lambda runtime's Python: infra's runtime for this function,
-      # and the deploy job's python-version below.
-      python-version: "3.14"
-      # TEST-012. Without this input the shared workflow skips its
-      # typecheck step and says nothing, which is how this repo went
-      # untyped.
-      typecheck: "uv run mypy src/"
-
-  release:
-    needs: [test, security]
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+  # The pipeline's stages ask for these, and GitHub checks a reusable
+  # workflow's permissions before any job's `if`; each stage is granted
+  # only its own.
+  pipeline:
     permissions:
       contents: write
       issues: write
       pull-requests: write
-    # VER-006: semantic-release and its plugins from the fleet's shared lockfile.
-    uses: mini-app-polis/.github/.github/workflows/release.yml@v3
-
-  # The worker is deployed here, as a job, rather than by a workflow's own
-  # trigger: a release published with GITHUB_TOKEN starts no workflows, so
-  # `on: release` would never fire and the Lambda would drift behind main.
-  deploy:
-    needs: release
-    if: needs.release.outputs.tag != ''
-    permissions:
       id-token: write
-      contents: read
-    uses: mini-app-polis/.github/.github/workflows/lambda-deploy.yml@v3
+      packages: write
+      statuses: write
+    uses: mini-app-polis/.github/.github/workflows/pipeline.yml@v3
     with:
-      ref: ${{ needs.release.outputs.tag }}
-      # These three match the function declared in mini-app-polis/infra; the deploy refuses a function
-      # whose architecture differs.
-      handler: deejay_cog.worker.lambda_handler
-      architecture: x86_64
+      profile: python-service
       python-version: "3.14"
-      role-arn: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
-      region: ${{ vars.AWS_REGION }}
-      function-name: ${{ vars.AWS_FUNCTION_NAME }}
-
-  # The fingerprint function: a second function from the same package and
-  # release, deployed through its own role. Its handler and architecture
-  # match the function declared in mini-app-polis/infra.
-  deploy-fingerprint:
-    needs: release
-    if: needs.release.outputs.tag != ''
-    permissions:
-      id-token: write
-      contents: read
-    uses: mini-app-polis/.github/.github/workflows/lambda-deploy.yml@v3
-    with:
-      ref: ${{ needs.release.outputs.tag }}
-      handler: deejay_cog.fingerprint.lambda_handler
-      architecture: x86_64
-      python-version: "3.14"
-      role-arn: ${{ vars.AWS_FINGERPRINT_DEPLOY_ROLE_ARN }}
-      region: ${{ vars.AWS_REGION }}
-      function-name: ${{ vars.AWS_FINGERPRINT_FUNCTION_NAME }}
-
-  # The library worker: a third function from the same package and release,
-  # for the library-* modes on their own queue, deployed through its own
-  # role. Its handler and architecture match the function declared in
-  # mini-app-polis/infra.
-  deploy-library:
-    needs: release
-    if: needs.release.outputs.tag != ''
-    permissions:
-      id-token: write
-      contents: read
-    uses: mini-app-polis/.github/.github/workflows/lambda-deploy.yml@v3
-    with:
-      ref: ${{ needs.release.outputs.tag }}
-      handler: deejay_cog.library_worker.lambda_handler
-      architecture: x86_64
-      python-version: "3.14"
-      role-arn: ${{ vars.AWS_LIBRARY_DEPLOY_ROLE_ARN }}
-      region: ${{ vars.AWS_REGION }}
-      function-name: ${{ vars.AWS_LIBRARY_FUNCTION_NAME }}
-
-  # The intake worker: a fourth function from the same package and release,
-  # for the new-music mode on its own queue, deployed through its own role.
-  # Its handler and architecture match the function declared in
-  # mini-app-polis/infra.
-  deploy-intake:
-    needs: release
-    if: needs.release.outputs.tag != ''
-    permissions:
-      id-token: write
-      contents: read
-    uses: mini-app-polis/.github/.github/workflows/lambda-deploy.yml@v3
-    with:
-      ref: ${{ needs.release.outputs.tag }}
-      handler: deejay_cog.intake_worker.lambda_handler
-      architecture: x86_64
-      python-version: "3.14"
-      role-arn: ${{ vars.AWS_INTAKE_DEPLOY_ROLE_ARN }}
-      region: ${{ vars.AWS_REGION }}
-      function-name: ${{ vars.AWS_INTAKE_FUNCTION_NAME }}
-
-  # Conformance is graded on every push to main once CI passes, before the
-  # release (CD-031), so a promotion that cuts no release (docs or chore
-  # commits only) is graded too. Nothing waits for the answer: the job
-  # reports whether the request landed, never what was found.
-  evaluate:
-    needs: [test, security]
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    uses: mini-app-polis/.github/.github/workflows/evaluate.yml@v3
-    secrets:
-      api-key: ${{ secrets.CI_VALIDATOR_API_KEY }}
+      # The unit stage runs tests/unit alone (pyproject's testpaths lists
+      # tests/integration too, for a local `uv run pytest` of everything);
+      # pyproject's coverage floor is for the whole suite, which the
+      # integration stage runs (tests/integration plus tests/unit here), so
+      # the floor gates there.
+      unit-pytest-args: "tests/unit --cov=src --cov-report=term-missing --cov-fail-under=0"
+      integration-pytest-args: "tests/unit --cov=src --cov-report=term-missing"
+      # Each function matches the one declared in mini-app-polis/infra, and
+      # each deploys through its own role; the deploy refuses an artifact
+      # built for anything else. All four are invoked by their SQS queues.
+      lambda-architecture: x86_64
+      aws-region: ${{ vars.AWS_REGION }}
+      lambda-functions: >-
+        [{"handler": "deejay_cog.worker.lambda_handler",
+          "function-name": "${{ vars.AWS_FUNCTION_NAME }}", "role-arn": "${{ vars.AWS_DEPLOY_ROLE_ARN }}"},
+         {"handler": "deejay_cog.fingerprint.lambda_handler",
+          "function-name": "${{ vars.AWS_FINGERPRINT_FUNCTION_NAME }}", "role-arn": "${{ vars.AWS_FINGERPRINT_DEPLOY_ROLE_ARN }}"},
+         {"handler": "deejay_cog.library_worker.lambda_handler",
+          "function-name": "${{ vars.AWS_LIBRARY_FUNCTION_NAME }}", "role-arn": "${{ vars.AWS_LIBRARY_DEPLOY_ROLE_ARN }}"},
+         {"handler": "deejay_cog.intake_worker.lambda_handler",
+          "function-name": "${{ vars.AWS_INTAKE_FUNCTION_NAME }}", "role-arn": "${{ vars.AWS_INTAKE_DEPLOY_ROLE_ARN }}"}]
+    # The promote App's credentials for the release, the evaluation key and
+    # the errors channel's webhook, which the pipeline passes to its stages.
+    secrets: inherit
