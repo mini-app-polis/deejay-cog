@@ -1,3 +1,17 @@
+# [2.71.0](https://github.com/mini-app-polis/deejay-cog/compare/v2.70.0...v2.71.0) (2026-12-12)
+
+
+### Bug Fixes
+
+* **deps:** bump miniapppolis-common-utils to 9.17.4 ([d7043ee](https://github.com/mini-app-polis/deejay-cog/commit/d7043eea3a90751cacb5a0c35dcc70f0a1c7ac92))
+* **deps:** bump miniapppolis-common-utils to 9.17.5 ([8d65a21](https://github.com/mini-app-polis/deejay-cog/commit/8d65a21c18a8fbbdd47a7067e4bd09e13567538e))
+* **spotify:** link set playlists to the wcs set history ([59481ab](https://github.com/mini-app-polis/deejay-cog/commit/59481ab6dcaf53c5955baa4194b5ce94e46d1f09))
+
+
+### Features
+
+* **fx:** generate VirtualDJ playlists for each FX event and role ([bf148b1](https://github.com/mini-app-polis/deejay-cog/commit/bf148b114ac8342fc2f133803205c4607a26adf3))
+
 # [2.70.0](https://github.com/mini-app-polis/deejay-cog/compare/v2.69.4...v2.70.0) (2026-12-10)
 
 
