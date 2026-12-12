@@ -504,6 +504,45 @@ trashed; main-library files are never read. A comment that already carries
 a role is left alone, so running it again changes only files that are new
 or have moved since; run it again after the FX folders are reorganized.
 
+### Playlists for FX events
+
+Events are generated VirtualDJ playlists, not a tag
+([ADR-0010, amended 2026-11-14](decisions/ADR-0010-tagging-rule-profiles.md#amended-2026-11-14-owner-fx-roles-and-events),
+decisions 5 and 6). `python -m deejay_cog.fx_playlists`, run locally under
+`doppler run --config prd`, writes them:
+
+```bash
+doppler run --config prd -- uv run python -m deejay_cog.fx_playlists          # what it would write
+doppler run --config prd -- uv run python -m deejay_cog.fx_playlists --write  # write them
+```
+
+An event is each folder directly under FX Music's `EventSpecific` folder,
+named as the folder is (e.g. `2025.11 DCSX`). It reads every present FX
+Music file in the registry (`FX_LIBRARY_ROOT_FOLDER_ID`) whose path is
+`EventSpecific/<event>/...`, and gives each event:
+
+- `<event> - <Role>.m3u` for each role with files in it, the role being
+  that of the nearest role folder below the event (the same folders as
+  above, e.g. `2025.11 DCSX - Walk On.m3u`);
+- `<event>.m3u` for its files under no role folder.
+
+Each playlist sits at the top of its own event folder and lists its files
+one per line, sorted, by their path relative to that folder, with no `./`
+prefix (`FX/Bow/Bow - Swinglebell Theme.mp3`), in UTF-8 with no header.
+VirtualDJ fails to load `./` entries and rewrites the file, so they are
+never written. VirtualDJ shows an `.m3u` outside its own playlists folder
+only with its `showM3UAsFolders` option turned on, which the playlists
+need on the DJ machine.
+
+Without `--write` it prints every playlist with its entries and changes
+nothing. With `--write` it creates each playlist, or replaces the content
+of the one already there when it differs. It writes playlist files only,
+only at the top of an event folder; it never writes an audio file or its
+tags, and never deletes a playlist. A playlist in an event folder that the
+run does not generate (its role or event has no files any more) is
+reported and left as it is, and an event with files in the registry but no
+folder in Drive is reported (the command exits non-zero).
+
 ### Running a library job on demand
 
 `POST /v1/deejay/runs` with `{"mode": "library-backfill"}` or

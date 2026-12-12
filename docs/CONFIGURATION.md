@@ -278,5 +278,11 @@ its Spotify steps; see [SPOTIFY_SETUP.md](SPOTIFY_SETUP.md#when-the-token-has-ex
 
 ## Local-only flows
 
+`python -m deejay_cog.fx_playlists` (event playlists, see
+[PIPELINE.md](PIPELINE.md#playlists-for-fx-events)) reads only
+`FX_LIBRARY_ROOT_FOLDER_ID` and the Google and API settings above; it has
+no setting of its own. Its playlists show in VirtualDJ only with VirtualDJ's
+`showM3UAsFolders` option turned on.
+
 The columns and column order of summary sheets (`ALLOWED_HEADERS`,
 `desiredOrder`) are constants in `config.py`, not environment variables.
