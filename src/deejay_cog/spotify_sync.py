@@ -87,8 +87,7 @@ SPOTIFY_CREDENTIAL_ENV = (
 
 DEFAULT_PLAYLIST_DESCRIPTION = (
     "Generated automatically by Deejay Marvel Automation Tools. "
-    "Spreadsheets of history and song-not-found logs can be found at "
-    "www.kaianolevine.com/dj-marvel"
+    "Set history: https://wcs.kaianolevine.com/sets/"
 )
 
 
