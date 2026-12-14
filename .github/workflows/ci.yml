@@ -2,9 +2,10 @@ name: CI
 
 # The canonical pipeline, from mini-app-polis/.github at its current major
 # (that repository's README, "The canonical pipeline"), with this
-# repository's inputs: python-service, deployed as four AWS Lambda functions
-# from one package and one release (README, "Several Lambda functions"),
-# each behind its own SQS queue. Every stage is a job of this one run, so the
+# repository's inputs: python-service, deployed as the deejay AWS Lambda
+# function behind its SQS queue; the library, intake and fingerprint
+# functions deploy from music-catalog-cog (ecosystem-standards ADR-0020).
+# Every stage is a job of this one run, so the
 # run's graph shows every stage of a commit with its result.
 #
 # The functions are production's and there are no development ones, so no
@@ -42,19 +43,13 @@ jobs:
       unit-pytest-args: "tests/unit --cov=src --cov-report=term-missing --cov-fail-under=0"
       integration-pytest-args: "tests/unit --cov=src --cov-report=term-missing"
       # Each function matches the one declared in mini-app-polis/infra, and
-      # each deploys through its own role; the deploy refuses an artifact
-      # built for anything else. All four are invoked by their SQS queues.
+      # deploys through its own role; the deploy refuses an artifact built for
+      # anything else. It is invoked by its SQS queue.
       lambda-architecture: x86_64
       aws-region: ${{ vars.AWS_REGION }}
       lambda-functions: >-
         [{"handler": "deejay_cog.worker.lambda_handler",
-          "function-name": "${{ vars.AWS_FUNCTION_NAME }}", "role-arn": "${{ vars.AWS_DEPLOY_ROLE_ARN }}"},
-         {"handler": "deejay_cog.fingerprint.lambda_handler",
-          "function-name": "${{ vars.AWS_FINGERPRINT_FUNCTION_NAME }}", "role-arn": "${{ vars.AWS_FINGERPRINT_DEPLOY_ROLE_ARN }}"},
-         {"handler": "deejay_cog.library_worker.lambda_handler",
-          "function-name": "${{ vars.AWS_LIBRARY_FUNCTION_NAME }}", "role-arn": "${{ vars.AWS_LIBRARY_DEPLOY_ROLE_ARN }}"},
-         {"handler": "deejay_cog.intake_worker.lambda_handler",
-          "function-name": "${{ vars.AWS_INTAKE_FUNCTION_NAME }}", "role-arn": "${{ vars.AWS_INTAKE_DEPLOY_ROLE_ARN }}"}]
+          "function-name": "${{ vars.AWS_FUNCTION_NAME }}", "role-arn": "${{ vars.AWS_DEPLOY_ROLE_ARN }}"}]
     # The promote App's credentials for the release, the evaluation key and
     # the errors channel's webhook, which the pipeline passes to its stages.
     secrets: inherit
