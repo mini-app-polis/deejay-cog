@@ -92,35 +92,6 @@ def test_read_tracks_from_sheet_numbers_rows_and_pads_short_ones():
     assert second == {**second, "play_order": 2, "title": "Short", "artist": ""}
 
 
-@pytest.mark.parametrize(
-    ("value", "expected"),
-    [
-        ("4:02", 242),
-        ("120:00", 7200),
-        ("4:60", None),
-        ("4m02", None),
-        ("", None),
-        (None, None),
-    ],
-)
-def test_parse_length_secs(value, expected):
-    assert ingest._parse_length_secs(value) == expected
-
-
-@pytest.mark.parametrize(
-    ("value", "expected"),
-    [
-        ("21:04", "21:04"),
-        ("9:04:30", "9:04:30"),
-        (" ", None),
-        ("late", None),
-        (None, None),
-    ],
-)
-def test_parse_play_time(value, expected):
-    assert ingest._parse_play_time(value) == expected
-
-
 def test_build_ingest_tracks_drops_unparseable_numbers_and_keeps_the_row():
     [track] = ingest.build_ingest_tracks(
         [

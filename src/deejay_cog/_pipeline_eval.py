@@ -44,11 +44,16 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from contextlib import contextmanager
-from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Any
 
-from mini_app_polis.api.contract import QueueRequest
+from mini_app_polis.cog_reports import (
+    REQUEST_SECTION,
+    CogReporter,
+    current_request,
+    name_request,
+    requested,
+)
 from mini_app_polis.pipeline_status import (
     DeliveryReport,
     Severity,
@@ -58,9 +63,6 @@ from mini_app_polis.pipeline_status import (
     RunReport as _RunReport,
 )
 from mini_app_polis.pipeline_status import (
-    post_run_finding as _post_run_finding,
-)
-from mini_app_polis.pipeline_status import (
     run_report as _run_report,
 )
 
@@ -68,46 +70,6 @@ from deejay_cog._version import __version__
 
 REPO = "deejay-cog"
 """Repo identifier sent on every self-reported finding from this cog."""
-
-
-#: The request that asked for the run in progress (the queue message's
-#: ``request``), set by the worker; None for a run no request asked for.
-_REQUEST: ContextVar[QueueRequest | None] = ContextVar(
-    "deejay_run_request", default=None
-)
-
-#: The section of a run report that says who asked for the run.
-REQUEST_SECTION = "Requested"
-
-
-@contextmanager
-def requested(request: QueueRequest | None) -> Iterator[None]:
-    """Every run report opened inside the block names ``request``: who
-    asked for the run and the request's id. None names nothing."""
-    token = _REQUEST.set(request)
-    try:
-        yield
-    finally:
-        _REQUEST.reset(token)
-
-
-def current_request() -> QueueRequest | None:
-    """The request that asked for the run in progress, or None."""
-    return _REQUEST.get()
-
-
-def name_request(report: _RunReport) -> None:
-    """Put the run's request, when there is one, on ``report``: the caller
-    (when the API knows it) and the request id. Counters, so they never
-    make a quiet run notable or change its severity."""
-    request = _REQUEST.get()
-    if request is None:
-        return
-    if request.caller:
-        report.count(
-            "requested_by", request.caller, label="asked by {}", section=REQUEST_SECTION
-        )
-    report.count("request_id", request.id, label="request {}", section=REQUEST_SECTION)
 
 
 @dataclass
@@ -134,7 +96,7 @@ def run_report(flow_name: str, **kwargs: Any) -> Iterator[_RunReport]:
 # want surfaced in the human-readable finding text. They originated as
 # parameters to the (now-deprecated) evaluator-cog LLM prompt path; they
 # remain useful for callers to compute "real_issue" classification, but
-# we drop them before delegating to the library.
+# they are dropped before the finding is sent.
 _DEEJAY_ABSORBED_KWARGS = frozenset(
     {
         "sets_imported",
@@ -155,6 +117,8 @@ _DEEJAY_ABSORBED_KWARGS = frozenset(
     }
 )
 
+_REPORTER = CogReporter(REPO, __version__, _DEEJAY_ABSORBED_KWARGS)
+
 
 def post_run_finding(
     flow_name: str,
@@ -168,11 +132,10 @@ def post_run_finding(
 ) -> DeliveryReport:
     """Emit exactly one self-reported finding for this deejay-cog run.
 
-    Signature is identical to
-    :func:`mini_app_polis.pipeline_status.post_run_finding` except that
-    ``repo`` is pre-bound to ``"deejay-cog"`` and counters in
-    :data:`_DEEJAY_ABSORBED_KWARGS` are dropped before being forwarded
-    (so they don't clutter the human-readable text suffix).
+    :meth:`mini_app_polis.cog_reports.CogReporter.post_run_finding` with
+    ``repo`` bound to ``"deejay-cog"`` and the counters in
+    :data:`_DEEJAY_ABSORBED_KWARGS` dropped (so they don't clutter the
+    human-readable text suffix).
 
     Note that a SUCCESS report is logged rather than sent unless the
     caller passes ``notable=True``. Because the absorbed counters never
@@ -180,17 +143,14 @@ def post_run_finding(
     ``text`` — otherwise it announces "Run completed successfully." and
     says nothing about what the run actually did.
     """
-    extras = {k: v for k, v in raw_counters.items() if k not in _DEEJAY_ABSORBED_KWARGS}
-    return _post_run_finding(
+    return _REPORTER.post_run_finding(
         flow_name,
         severity,
         text,
-        repo=REPO,
         production_only=production_only,
         source=source,
         notable=notable,
-        version=__version__,
-        **extras,
+        **raw_counters,
     )
 
 

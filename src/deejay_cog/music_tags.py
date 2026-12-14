@@ -2,7 +2,7 @@
 
 A file is identified the way a play of it is: its ID3 tags are read into
 the fields a VirtualDJ set export carries, built into an ``IngestTrack``
-with the same :func:`~deejay_cog.ingest_to_api.build_ingest_tracks` the set
+with the same :func:`~mini_app_polis.music.build_ingest_tracks` the set
 import uses, and looked up in the catalog with ``POST /v1/catalog/lookup``.
 The API resolves it with the ingest's own matching, so a file and its plays
 name the same catalog entry.
@@ -40,6 +40,7 @@ from mini_app_polis.api.contract import (
     CatalogMatch,
     IngestTrack,
 )
+from mini_app_polis.music import build_ingest_tracks
 from mutagen.id3 import (
     ID3,
     TBPM,
@@ -55,7 +56,6 @@ from mutagen.mp3 import MP3
 
 from deejay_cog import audio_formats
 from deejay_cog.audio_formats import NotTaggable, other_format
-from deejay_cog.ingest_to_api import build_ingest_tracks
 from deejay_cog.music_safety import check_audio_unchanged
 
 #: The user-defined frame that joins a file to its catalog entry.
