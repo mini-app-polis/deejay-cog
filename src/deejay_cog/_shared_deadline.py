@@ -14,18 +14,6 @@ flows check :func:`shared_deadline_passed` and turn it into
 
 from __future__ import annotations
 
-from mini_app_polis.deadline import remaining_seconds
+from mini_app_polis.deadline import run_deadline_passed as shared_deadline_passed
 
-
-def shared_deadline_passed() -> bool:
-    """Whether the shared library's run deadline has passed.
-
-    Past it, every Google and Spotify call fails fast with
-    ``RunDeadlineReached`` — and the flows' ``except Exception`` blocks
-    take that for an ordinary failure: an unreadable sheet reads as a set
-    with no tracks, a refused listing as a possible duplicate. So an
-    outcome reached past the deadline is not to be trusted, and the flows
-    check this before acting on one. Always ``False`` with no deadline set.
-    """
-    remaining = remaining_seconds()
-    return remaining is not None and remaining <= 0
+__all__ = ["shared_deadline_passed"]

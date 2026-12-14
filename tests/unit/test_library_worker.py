@@ -1,4 +1,4 @@
-"""The library worker: library-* modes only, on their own queue."""
+"""The library worker: library modes only (library-* and retag-music), on their own queue."""
 
 from __future__ import annotations
 
@@ -31,12 +31,13 @@ def flows(monkeypatch: pytest.MonkeyPatch) -> dict[str, MagicMock]:
     return fakes
 
 
-LIBRARY_MODES = [m for m in worker.MODES if m.startswith("library-")]
-OTHER_MODES = [m for m in worker.MODES if not m.startswith("library-")]
+LIBRARY_MODES = [m for m in worker.MODES if library_worker.is_library_mode(m)]
+OTHER_MODES = [m for m in worker.MODES if not library_worker.is_library_mode(m)]
 
 
 def test_the_router_has_library_modes_and_others() -> None:
     assert LIBRARY_MODES
+    assert "retag-music" in LIBRARY_MODES
     assert OTHER_MODES
 
 
