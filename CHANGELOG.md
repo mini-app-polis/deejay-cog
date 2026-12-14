@@ -1,3 +1,13 @@
+## [2.71.2](https://github.com/mini-app-polis/deejay-cog/compare/v2.71.1...v2.71.2) (2026-12-14)
+
+
+### Bug Fixes
+
+* **deps:** bump miniapppolis-common-utils to 9.18.1 ([ebd26a3](https://github.com/mini-app-polis/deejay-cog/commit/ebd26a35247b51efe52f70b80b6d4f1fa623d1fa))
+* **deps:** bump miniapppolis-common-utils to 9.18.2 ([041cde7](https://github.com/mini-app-polis/deejay-cog/commit/041cde7cb79204dd40b0b1faf1b7cff9ac35b65f))
+* **deps:** bump miniapppolis-common-utils to 9.19.0 ([ff39513](https://github.com/mini-app-polis/deejay-cog/commit/ff3951318977eb6680a16eaf4d4a5d2e2c2a0346))
+* **deps:** bump sentry-sdk ([2efad36](https://github.com/mini-app-polis/deejay-cog/commit/2efad36ba040aa19773a563d753912ac2f026966))
+
 ## [2.71.1](https://github.com/mini-app-polis/deejay-cog/compare/v2.71.0...v2.71.1) (2026-12-12)
 
 
